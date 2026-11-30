@@ -46,7 +46,7 @@ Referent ho zobrazí prepnutím konania v časti *Termíny*.
 |---|---|
 | `npm run dev` | vývojový server |
 | `npm run build` | produkčný build |
-| `npm test` | unit testy (výpočet poradia, stavový automat, dátumy, blokovanie druhého faktora) |
+| `npm test` | testy prípadov použitia UC.01 – UC.10 bez UI (`tests/uc`) a unit testy (výpočet poradia, stavový automat, dátumy, blokovanie druhého faktora) |
 | `npm run test:e2e` | E2E testy v Playwright (Google Chrome) vrátane kontroly prístupnosti a mobilu |
 | `npm run screenshots` | screenshoty celého konania do `docs/screenshots` |
 | `npm run db:deploy` | migrácie na vzdialenú libSQL/Turso databázu |
@@ -75,6 +75,8 @@ src/lib/
   applications.ts    zmena stavu s auditom a e-mailom
   storage.ts         šifrované doklady v databáze (AES-256-GCM)
   ais.ts             simulácia akademického IS
+tests/uc/            testy prípadov použitia UC.01 – UC.10 bez UI (serverové akcie nad SQLite)
+e2e/                 end-to-end testy v prehliadači (Playwright)
 ```
 
 ## Dokumentácia

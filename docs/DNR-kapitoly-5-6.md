@@ -99,7 +99,7 @@ pre všetky štyri roly. Overené bolo:
   ak jeho preferovaný internát ešte nie je plný, a naopak (obrázok 24),
 - študent vidí iba vlastnú žiadosť a doklady, iný študent dostane pri pokuse o prístup k
   cudziemu dokladu chybu 403,
-- 19 unit testov a 20 end-to-end testov prechádza (výstup v docs/screenshots/24-vysledky-testov.png); záťažový test (50 súbežných používateľov, 30 s) spracoval 2 828 požiadaviek bez chyby, 99 % odpovedí do 1,0 s; každá obrazovka každej roly spĺňa
+- 39 testov prípadov použitia bez UI (každý z UC.01 – UC.10 má 3 až 5 testov, priečinok `tests/uc`, výstup v docs/screenshots/25-testy-pripadov-pouzitia.png), 19 unit testov a 20 end-to-end testov prechádza (výstup v docs/screenshots/24-vysledky-testov.png); záťažový test (50 súbežných používateľov, 30 s) spracoval 2 828 požiadaviek bez chyby, 99 % odpovedí do 1,0 s; každá obrazovka každej roly spĺňa
   WCAG 2.2 AA podľa automatickej kontroly axe a na šírke 375 px nemá vodorovný posun.
 
 **Screenshoty** (súbory v priečinku `docs/screenshots`):

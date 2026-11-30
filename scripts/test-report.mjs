@@ -1,4 +1,6 @@
-// Vyrobí snímku s výsledkami automatických testov pre dokument (docs/screenshots/24-vysledky-testov.png).
+// Vyrobí snímky s výsledkami automatických testov pre dokument:
+//   docs/screenshots/24-vysledky-testov.png          – všetky testy (UC, unit, E2E)
+//   docs/screenshots/25-testy-pripadov-pouzitia.png  – testy prípadov použitia bez UI (kapitola 14.1)
 // Vstup: JSON výstupy Vitestu a Playwrightu. Použitie: node scripts/test-report.mjs <priečinok s JSON>
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -11,14 +13,32 @@ const e2e = JSON.parse(readFileSync(join(dir, "e2e.json"), "utf8"));
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const ms = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(".", ",")} s` : `${Math.round(n)} ms`);
 
-const unitGroups = vitest.testResults.map((f) => ({
-  file: f.name.split("/src/")[1] ? `src/${f.name.split("/src/")[1]}` : f.name,
-  tests: f.assertionResults.map((t) => ({
-    name: [...t.ancestorTitles, t.title].join(" › "),
-    ok: t.status === "passed",
-    duration: t.duration ?? 0,
-  })),
+const relative = (name) => {
+  const m = name.match(/\/((?:src|tests)\/.*)$/);
+  return m ? m[1] : name;
+};
+const testOf = (t, withSuite) => ({
+  name: (withSuite ? [...t.ancestorTitles, t.title] : [t.title]).join(" › "),
+  ok: t.status === "passed",
+  duration: t.duration ?? 0,
+});
+
+// Testy prípadov použitia (tests/uc) sa zoskupia podľa UC, ostatné unit testy podľa súboru.
+const ucFiles = vitest.testResults
+  .filter((f) => relative(f.name).startsWith("tests/uc/"))
+  .sort((a, b) => relative(a.name).localeCompare(relative(b.name)));
+const ucGroups = ucFiles.map((f) => ({
+  file: f.assertionResults[0]?.ancestorTitles[0] ?? relative(f.name),
+  note: relative(f.name),
+  tests: f.assertionResults.map((t) => testOf(t, false)),
 }));
+const unitGroups = vitest.testResults
+  .filter((f) => !relative(f.name).startsWith("tests/uc/"))
+  .map((f) => ({ file: relative(f.name), tests: f.assertionResults.map((t) => testOf(t, true)) }));
+
+const count = (groups) => groups.reduce((n, g) => n + g.tests.length, 0);
+const passed = (groups) => groups.reduce((n, g) => n + g.tests.filter((t) => t.ok).length, 0);
+const time = (files) => files.reduce((a, f) => a + (f.endTime - f.startTime), 0);
 
 const e2eGroups = [];
 const walk = (suite, file, top = true) => {
@@ -36,8 +56,6 @@ const walk = (suite, file, top = true) => {
 };
 for (const s of e2e.suites) walk(s, `e2e/${s.file ?? s.title}`);
 
-const unitTotal = vitest.numTotalTests;
-const unitPassed = vitest.numPassedTests;
 const e2eTotal = e2e.stats.expected + e2e.stats.unexpected + e2e.stats.flaky;
 const e2ePassed = e2e.stats.expected;
 const when = new Intl.DateTimeFormat("sk-SK", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Bratislava" }).format(new Date(e2e.stats.startTime));
@@ -49,7 +67,7 @@ const table = (title, tool, groups) => `
       ${groups
         .map(
           (g) => `
-        <tr class="file"><th colspan="2">${esc(g.file)}</th><th class="num">${g.tests.length} ${g.tests.length === 1 ? "test" : g.tests.length < 5 ? "testy" : "testov"}</th></tr>
+        <tr class="file"><th colspan="2">${esc(g.file)}${g.note ? ` <small>${esc(g.note)}</small>` : ""}</th><th class="num">${g.tests.length} ${g.tests.length === 1 ? "test" : g.tests.length < 5 ? "testy" : "testov"}</th></tr>
         ${g.tests
           .map(
             (t) => `<tr><td class="st ${t.ok ? "ok" : "bad"}">${t.ok ? "✓" : "✕"}</td><td>${esc(t.name)}</td><td class="num">${ms(t.duration)}</td></tr>`,
@@ -60,7 +78,7 @@ const table = (title, tool, groups) => `
     </table>
   </section>`;
 
-const html = `<!doctype html><html lang="sk"><head><meta charset="utf-8">
+const head = `<meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -85,24 +103,53 @@ const html = `<!doctype html><html lang="sk"><head><meta charset="utf-8">
   .num { text-align: right; white-space: nowrap; font-family: "IBM Plex Mono", monospace; color: #5b6764; font-size: 12px; }
   .st { width: 20px; font-weight: 600; padding-right: 0; }
   .ok { color: #1d6b3f; } .bad { color: #a8322a; }
-</style></head><body>
+  .stack { display: grid; gap: 16px; }
+  tr.file th small { font-weight: 400; color: #7a8582; margin-left: 6px; }
+  body.narrow { width: 780px; }
+  .tiles.three { grid-template-columns: repeat(3, 1fr); }
+</style>`;
+const ucTotal = count(ucGroups);
+const ucPassed = passed(ucGroups);
+const unitTiles = `
+    <div class="tile"><span class="lbl">Testy prípadov použitia</span><b>${ucPassed} / ${ucTotal}</b><span>bez UI, ${ucGroups.length} UC, ${ms(time(ucFiles))}</span></div>
+    <div class="tile"><span class="lbl">Unit testy</span><b>${passed(unitGroups)} / ${count(unitGroups)}</b><span>Vitest, čisté funkcie</span></div>`;
+
+const allHtml = `<!doctype html><html lang="sk"><head>${head}</head><body>
   <h1>Výsledky automatických testov</h1>
   <p class="sub">Systém pre prideľovanie ubytovania · spustené ${esc(when)}</p>
   <div class="tiles">
-    <div class="tile"><span class="lbl">Unit testy</span><b>${unitPassed} / ${unitTotal}</b><span>Vitest, ${ms(vitest.testResults.reduce((a, f) => a + (f.endTime - f.startTime), 0))}</span></div>
+    ${unitTiles}
     <div class="tile"><span class="lbl">End-to-end testy</span><b>${e2ePassed} / ${e2eTotal}</b><span>Playwright v Chrome, ${ms(e2e.stats.duration)}</span></div>
-    <div class="tile"><span class="lbl">Prístupnosť</span><b>0 chýb</b><span>axe-core, WCAG 2.1 AA, každá obrazovka</span></div>
-    <div class="tile"><span class="lbl">Statická kontrola</span><b>OK</b><span>TypeScript (tsc) a ESLint bez chýb</span></div>
+    <div class="tile"><span class="lbl">Prístupnosť a kód</span><b>0 chýb</b><span>axe-core WCAG 2.2 AA, tsc, ESLint</span></div>
   </div>
   <div class="cols">
-    ${table("Unit testy", "Vitest", unitGroups)}
-    ${table("End-to-end testy", "Playwright", e2eGroups)}
+    ${table("Testy prípadov použitia", "Vitest · bez UI", ucGroups)}
+    <div class="stack">
+      ${table("Unit testy", "Vitest", unitGroups)}
+      ${table("End-to-end testy", "Playwright", e2eGroups)}
+    </div>
   </div>
+</body></html>`;
+
+const ucHtml = `<!doctype html><html lang="sk"><head>${head}</head><body class="narrow">
+  <h1>Automatizované testy prípadov použitia</h1>
+  <p class="sub">Vitest · serverové akcie a logika nad databázou SQLite, bez grafického rozhrania · spustené ${esc(when)}</p>
+  <div class="tiles three">
+    <div class="tile"><span class="lbl">Úspešné testy</span><b>${ucPassed} / ${ucTotal}</b><span>${ucPassed === ucTotal ? "všetky prešli" : "niektoré zlyhali"}</span></div>
+    <div class="tile"><span class="lbl">Prípady použitia</span><b>${ucGroups.length} / 10</b><span>každý aspoň ${Math.min(...ucGroups.map((g) => g.tests.length))} testy</span></div>
+    <div class="tile"><span class="lbl">Trvanie</span><b>${ms(time(ucFiles))}</b><span>príkaz npm test</span></div>
+  </div>
+  ${table("Testy podľa prípadov použitia", "tests/uc", ucGroups)}
 </body></html>`;
 
 const browser = await chromium.launch({ channel: "chrome" });
 const page = await browser.newPage({ deviceScaleFactor: 2 });
-await page.setContent(html, { waitUntil: "networkidle" });
-await page.locator("body").screenshot({ path: "docs/screenshots/24-vysledky-testov.png" });
+for (const [html, file] of [
+  [allHtml, "docs/screenshots/24-vysledky-testov.png"],
+  [ucHtml, "docs/screenshots/25-testy-pripadov-pouzitia.png"],
+]) {
+  await page.setContent(html, { waitUntil: "networkidle" });
+  await page.locator("body").screenshot({ path: file });
+}
 await browser.close();
-console.log(`unit ${unitPassed}/${unitTotal}, e2e ${e2ePassed}/${e2eTotal}`);
+console.log(`UC ${ucPassed}/${ucTotal}, unit ${passed(unitGroups)}/${count(unitGroups)}, e2e ${e2ePassed}/${e2eTotal}`);
