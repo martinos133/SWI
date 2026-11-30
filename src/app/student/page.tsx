@@ -10,7 +10,7 @@ import { cn } from "@/lib/cn";
 import { db } from "@/lib/db";
 import { daysUntil, formatDate, formatNumber, pluralDays } from "@/lib/format";
 import { getActivePeriod, windows } from "@/lib/period";
-import type { BreakdownItem } from "@/lib/ranking";
+import { appealAdjustment, latestConfirmedEntry, type ConfirmedEntry } from "@/lib/standing";
 import { DOCUMENT_STATUS, DOCUMENT_TYPE, JOURNEY, STATUS } from "@/lib/status";
 import { StartApplicationButton } from "./start-button";
 
@@ -108,10 +108,7 @@ export default async function StudentDashboard() {
   const todo = buildTodo(app, checklist, w);
   const entry = await latestConfirmedEntry(app.id);
   const journeyIndex = JOURNEY.findIndex((s) => s.covers.includes(app.status));
-  const adjustment = app.appeals.reduce(
-    (sum, a) => sum + (a.status === "UZNANE" ? (a.pointsAdjustment ?? 0) : 0),
-    0,
-  );
+  const adjustment = appealAdjustment(app.appeals);
 
   return (
     <>
@@ -349,26 +346,11 @@ function buildTodo(
   return todo;
 }
 
-async function latestConfirmedEntry(applicationId: string) {
-  const entry = await db.rankingEntry.findFirst({
-    where: { applicationId, run: { confirmedAt: { not: null } } },
-    orderBy: { run: { confirmedAt: "desc" } },
-    include: { run: true },
-  });
-  if (!entry) return null;
-  return {
-    rank: entry.rank,
-    points: entry.points,
-    breakdown: JSON.parse(entry.breakdown) as Record<string, BreakdownItem>,
-    criteria: JSON.parse(entry.run.criteriaSnapshot) as { key: string; name: string; weight: number }[],
-  };
-}
-
 function Points({
   entry,
   adjustment,
 }: {
-  entry: NonNullable<Awaited<ReturnType<typeof latestConfirmedEntry>>>;
+  entry: ConfirmedEntry;
   adjustment: number;
 }) {
   return (
