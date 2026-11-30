@@ -47,6 +47,8 @@ Referent ho zobrazí prepnutím konania v časti *Termíny*.
 | `npm run dev` | vývojový server |
 | `npm run build` | produkčný build |
 | `npm test` | testy prípadov použitia UC.01 – UC.10 bez UI (`tests/uc`) a unit testy (výpočet poradia, stavový automat, dátumy, blokovanie druhého faktora) |
+| `npm run test:uc` | iba testy prípadov použitia, prehľadný výpis po UC |
+| `node scripts/test-figures.mjs` | obrázky výsledkov testov do dokumentu (`docs/screenshots/testy`) |
 | `npm run test:e2e` | E2E testy v Playwright (Google Chrome) vrátane kontroly prístupnosti a mobilu |
 | `npm run screenshots` | screenshoty celého konania do `docs/screenshots` |
 | `npm run db:deploy` | migrácie na vzdialenú libSQL/Turso databázu |
