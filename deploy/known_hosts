@@ -1,0 +1,3 @@
+# Verejný kľúč SSH servera 89.167.0.160 (overený odtlačok SHA256:YguuSDHeEXEzEa+Jk9pQYV99HpNoKiN0DXXiDAGpwsg).
+# GitHub Actions podľa neho overí, že sa pripája na správny server.
+89.167.0.160 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICJ8+Z75bqKql08SRkeB3PRCO28YSDMfp7YvfKcbQtVc

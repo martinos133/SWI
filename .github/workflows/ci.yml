@@ -7,7 +7,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Pull requesty sa pri novom pushi rušia; beh na main sa nepreruší, aby nasadenie dobehlo.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   # `prisma generate` pri `npm ci` vyžaduje adresu databázy, hoci sa k nej nepripája.
@@ -56,3 +57,52 @@ jobs:
           name: playwright-traces
           path: test-results/
           retention-days: 7
+
+  deploy:
+    name: Nasadenie na swi.becode.sk
+    # Iba push do main a iba keď prešli všetky testy.
+    needs: [check, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      SERVER: root@89.167.0.160
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+    steps:
+      - name: Kontrola nastavenia
+        id: setup
+        run: |
+          if [ -z "$DEPLOY_SSH_KEY" ]; then
+            echo "::warning::Chýba secret DEPLOY_SSH_KEY – nasadenie sa preskočilo (návod v DEPLOY.md)."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v5
+        if: steps.setup.outputs.enabled == 'true'
+      - uses: docker/setup-buildx-action@v3
+        if: steps.setup.outputs.enabled == 'true'
+      - name: Zostavenie image
+        if: steps.setup.outputs.enabled == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: swi:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Prenos na server a reštart
+        if: steps.setup.outputs.enabled == 'true'
+        run: |
+          REV="${GITHUB_SHA::7}"
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          docker tag "swi:$GITHUB_SHA" "swi:$REV"
+          docker save "swi:$REV" | gzip -1 \
+            | ssh -i ~/.ssh/deploy -o UserKnownHostsFile=deploy/known_hosts -o StrictHostKeyChecking=yes \
+                -o ServerAliveInterval=30 "$SERVER" deploy "$REV"
+      - name: Kontrola webu
+        if: steps.setup.outputs.enabled == 'true'
+        run: curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors -o /dev/null -w "HTTP %{http_code}\n" https://swi.becode.sk/login

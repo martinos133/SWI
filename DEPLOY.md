@@ -17,16 +17,45 @@ a sám vybaví certifikát Let's Encrypt.
 
 Pri štarte kontajnera sa automaticky aplikujú chýbajúce migrácie (`scripts/apply-migrations.mts`).
 
-## Nasadenie novej verzie
+## Nasadenie novej verzie (automaticky)
 
-Z koreňa repozitára (vyžaduje Docker a SSH kľúč pridaný na serveri):
+Každý push do `main` nasadí GitHub Actions (`.github/workflows/ci.yml`, úloha *Nasadenie na swi.becode.sk*):
+
+1. prejdú lint, kontrola typov, unit testy, testy prípadov použitia a E2E testy,
+2. runner zostaví Docker image (server má na build málo pamäte),
+3. pošle ho cez SSH na server, kde skript `/opt/swi/deploy-image.sh` reštartuje kontajner
+   a počká, kým je zdravý; ak nová verzia nenaštartuje, **vráti predchádzajúcu**,
+4. overí, že https://swi.becode.sk odpovedá.
+
+Ak niektorý test zlyhá, nasadenie sa nespustí. Výpadok pri reštarte je asi 10 sekúnd.
+Priebeh je v GitHube v záložke **Actions**, na serveri v `/var/log/swi-deploy.log`.
+
+GitHub Actions má na serveri vlastný SSH kľúč (`github-actions-swi`), ktorý smie spustiť iba
+nasadzovací skript (`restrict,command="/opt/swi/deploy-image.sh"` v `authorized_keys`).
+Odtlačok servera je v `deploy/known_hosts`.
+
+### Zapnutie (raz)
+
+```bash
+./deploy/setup-ci.sh
+```
+
+Skript vytvorí kľúč `~/.ssh/swi_github_actions`, nahrá nasadzovací skript na server a povolí
+kľúč. Potom v GitHube: **Settings → Secrets and variables → Actions → New repository secret**,
+názov `DEPLOY_SSH_KEY`, hodnota = obsah súboru `~/.ssh/swi_github_actions`
+(`pbcopy < ~/.ssh/swi_github_actions`). Bez tohto secretu sa nasadenie v CI iba preskočí.
+
+Zrušenie: zmazať secret v GitHube a riadok `github-actions-swi` z `/root/.ssh/authorized_keys`.
+
+### Ručné nasadenie
+
+Z koreňa repozitára (vyžaduje Docker a vlastný SSH kľúč na serveri):
 
 ```bash
 ./deploy/deploy.sh
 ```
 
-Skript zostaví image lokálne (server má málo pamäte na build), prenesie ho cez SSH
-a kontajner reštartuje. `./deploy/deploy.sh --seed` navyše **prepíše databázu** ukážkovými dátami.
+`./deploy/deploy.sh --seed` navyše **prepíše databázu** ukážkovými dátami.
 
 ## Príprava nového servera
 
@@ -45,6 +74,7 @@ docker ps --filter name=swi          # stav aplikácie
 docker logs -f swi                   # logy aplikácie
 docker stats --no-stream swi         # spotreba pamäte
 cat /var/log/swi-daily.log           # výsledok dennej údržby
+tail /var/log/swi-deploy.log         # história nasadení
 ls /var/backups/swi                  # zálohy databázy
 ```
 
