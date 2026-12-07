@@ -56,5 +56,8 @@
     "fsevents@2.3.3": true,
     "prisma@7.10.1": true,
     "unrs-resolver@1.12.2": true
+  },
+  "overrides": {
+    "effect": "3.22.6"
   }
 }
