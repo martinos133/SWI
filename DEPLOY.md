@@ -42,7 +42,7 @@ Odtlačok servera je v `deploy/known_hosts`.
 
 Skript vytvorí kľúč `~/.ssh/swi_github_actions`, nahrá nasadzovací skript na server a povolí
 kľúč. Potom v GitHube: **Settings → Secrets and variables → Actions → New repository secret**,
-názov `DEPLOY_SSH_KEY`, hodnota = obsah súboru `~/.ssh/swi_github_actions`
+názov `SWI_DEPLOY_SSH_KEY`, hodnota = obsah súboru `~/.ssh/swi_github_actions`
 (`pbcopy < ~/.ssh/swi_github_actions`). Bez tohto secretu sa nasadenie v CI iba preskočí.
 
 Zrušenie: zmazať secret v GitHube a riadok `github-actions-swi` z `/root/.ssh/authorized_keys`.

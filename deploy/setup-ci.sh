@@ -4,7 +4,7 @@
 # 1. vytvorí SSH kľúč pre GitHub Actions (~/.ssh/swi_github_actions), ak ešte neexistuje,
 # 2. nahrá na server nasadzovací skript /opt/swi/deploy-image.sh,
 # 3. povolí kľúč na serveri iba na spustenie tohto skriptu (restrict,command=…).
-# Súkromný kľúč potom treba vložiť do GitHubu ako secret DEPLOY_SSH_KEY (návod v DEPLOY.md).
+# Súkromný kľúč potom treba vložiť do GitHubu ako secret SWI_DEPLOY_SSH_KEY (návod v DEPLOY.md).
 set -euo pipefail
 
 SERVER="${SERVER:-root@89.167.0.160}"
@@ -27,5 +27,5 @@ ssh "$SERVER" "grep -qF '$BODY' ~/.ssh/authorized_keys || echo 'restrict,command
 echo
 echo "Hotovo. Posledný krok urob v GitHube:"
 echo "  Settings → Secrets and variables → Actions → New repository secret"
-echo "  Name: DEPLOY_SSH_KEY, Secret: obsah súboru $KEY"
+echo "  Name: SWI_DEPLOY_SSH_KEY, Secret: obsah súboru $KEY"
 echo "  (skopíruješ ho príkazom: pbcopy < $KEY)"

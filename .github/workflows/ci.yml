@@ -69,13 +69,13 @@ jobs:
       cancel-in-progress: false
     env:
       SERVER: root@89.167.0.160
-      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      DEPLOY_SSH_KEY: ${{ secrets.SWI_DEPLOY_SSH_KEY }}
     steps:
       - name: Kontrola nastavenia
         id: setup
         run: |
           if [ -z "$DEPLOY_SSH_KEY" ]; then
-            echo "::warning::Chýba secret DEPLOY_SSH_KEY – nasadenie sa preskočilo (návod v DEPLOY.md)."
+            echo "::warning::Chýba secret SWI_DEPLOY_SSH_KEY – nasadenie sa preskočilo (návod v DEPLOY.md)."
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=true" >> "$GITHUB_OUTPUT"
